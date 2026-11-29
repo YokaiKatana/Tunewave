@@ -114,3 +114,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .skin-vapor .play-btn { color: #1a0033; background: linear-gradient(135deg, #00f0ff, #ff3cac); }
 .skin-vapor .like-btn.liked { color: #00f0ff; }
 .skin-vapor .winbtn { background: rgba(0,0,0,.3); color: #fff; }
+
+.m-artist.linkable { cursor: pointer; }
+.m-artist.linkable:hover { color: #fff; text-decoration: underline; }

@@ -32,6 +32,7 @@ window.TW_ICONS = {
   moon: 'M12 3a9 9 0 108.94 10.06A7 7 0 0111.94 4.1c.02-.37.04-.73.06-1.1z',
   mini: 'M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z',
   minimise: 'M6 13h12v-2H6z',
+  eq: 'M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z',
 };
 
 window.twIcon = (name, cls = '') =>

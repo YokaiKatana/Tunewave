@@ -59,7 +59,8 @@
     if (key !== lastKey) {
       lastKey = key;
       $('#m-title').textContent = s.hasTrack ? s.title : 'Nothing playing';
-      $('#m-artist').textContent = s.hasTrack ? s.artist : '';
+        $('#m-artist').textContent = s.hasTrack ? s.artist : '';
+      $('#m-artist').classList.toggle('linkable', !!(s.hasTrack && s.artistId));
       if (s.art !== lastArt) {
         lastArt = s.art;
         const img = $('#m-art'), wrap = $('.m-art-wrap');
@@ -86,6 +87,7 @@
     if (b.id === 'mini-min') { api.miniMinimize && api.miniMinimize(); return; }
     if (b.id === 'mini-back' || b.id === 'mini-exit') { api.miniBackToFull && api.miniBackToFull(); return; }
   });
+  $('#m-artist').addEventListener('click', () => { if ($('#m-artist').classList.contains('linkable')) api.miniCmd && api.miniCmd('artist'); });
 
   if (api.onMiniState) api.onMiniState(onState);
   requestAnimationFrame(tick);

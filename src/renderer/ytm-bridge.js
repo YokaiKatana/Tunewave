@@ -109,10 +109,22 @@ window.YTM = (() => {
       const cfg = window.ytcfg && window.ytcfg.get ? window.ytcfg : null;
       const loggedIn = cfg ? !!cfg.get('LOGGED_IN') : null;
 
+      // Artist page id (for click-to-open-artist), from the current queue item's byline data.
+      let artistId = '';
+      try {
+        const qItems = [...document.querySelectorAll('ytmusic-player-queue-item')];
+        const curItem = qItems.find((it) => it.hasAttribute('selected') || it.getAttribute('play-button-state') === 'playing' || it.getAttribute('play-button-state') === 'paused');
+        const runs = curItem && curItem.data && curItem.data.longBylineText && curItem.data.longBylineText.runs;
+        if (runs) {
+          const ar = runs.find((r) => { const be = r.navigationEndpoint && r.navigationEndpoint.browseEndpoint; const pt = be && be.browseEndpointContextSupportedConfigs && be.browseEndpointContextSupportedConfigs.browseEndpointContextMusicConfig && be.browseEndpointContextSupportedConfigs.browseEndpointContextMusicConfig.pageType; return be && /ARTIST/.test(pt || ''); });
+          if (ar) artistId = ar.navigationEndpoint.browseEndpoint.browseId;
+        }
+      } catch (e) {}
+
       return {
         ok: true,
         url: location.href,
-        hasTrack, playing, title, artist, album, art,
+        hasTrack, playing, title, artist, album, art, artistId,
         videoId: vd && vd.video_id || '',
         time: mp && mp.getCurrentTime ? mp.getCurrentTime() : (video ? video.currentTime : 0),
         duration: mp && mp.getDuration ? mp.getDuration() : (video ? video.duration : 0),
@@ -134,6 +146,42 @@ window.YTM = (() => {
     return true;
   })()`;
 
+  // Equalizer + volume boost via Web Audio on the YouTube Music <video>.
+  // The internal filter chain is wired once; enabling routes the source through it,
+  // disabling reconnects the source straight to the output (true bypass → sound always restored).
+  const EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+  const audioScript = (enabled, gains, boost) => `(() => {
+    try {
+      const tw = (window.__tw = window.__tw || {});
+      const video = document.querySelector('video');
+      if (!video) return 'no-video';
+      if (!tw.audio) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC();
+        let source;
+        try { source = ctx.createMediaElementSource(video); } catch (e) { return 'src-err:' + e.message; }
+        const preamp = ctx.createGain();
+        const freqs = ${JSON.stringify(EQ_FREQS)};
+        const bands = freqs.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : (i === freqs.length - 1 ? 'highshelf' : 'peaking'); b.frequency.value = f; b.Q.value = 1.0; b.gain.value = 0; return b; });
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.82;
+        let prev = preamp; bands.forEach((b) => { prev.connect(b); prev = b; }); prev.connect(analyser); analyser.connect(ctx.destination);
+        tw.audio = { ctx, source, preamp, bands, analyser, enabled: false };
+        video.addEventListener('play', () => { if (ctx.state === 'suspended') ctx.resume(); });
+      }
+      const a = tw.audio;
+      if (a.ctx.state === 'suspended') a.ctx.resume();
+      const EN = ${enabled ? 'true' : 'false'};
+      const gains = ${JSON.stringify(gains || [])};
+      const boost = ${Number(boost) || 1};
+      try { a.source.disconnect(); } catch (e) {}
+      if (EN) a.source.connect(a.preamp); else a.source.connect(a.ctx.destination);
+      a.preamp.gain.value = EN ? boost : 1;
+      a.bands.forEach((b, i) => { b.gain.value = EN ? (gains[i] || 0) : 0; });
+      a.enabled = EN;
+      return 'ok';
+    } catch (e) { return 'err:' + e.message; }
+  })()`;
+
   const commands = {
     playPause: () => `(() => {
       const b = document.querySelector('ytmusic-player-bar .play-pause-button');
@@ -146,7 +194,21 @@ window.YTM = (() => {
     prev: () => clickPB('.previous-button'),
     shuffle: () => clickPB('yt-icon-button.shuffle'),
     repeat: () => clickPB('yt-icon-button.repeat'),
-    togglePlayerPage: () => clickPB('.toggle-player-page-button'),
+    // Current YouTube Music's player-bar expand button is defunct (0-size), so open the
+    // full player by clicking the player-bar thumbnail/title and close it with Escape.
+    togglePlayerPage: () => `(() => {
+      const layout = document.querySelector('ytmusic-app-layout');
+      if (!layout) return false;
+      if (layout.hasAttribute('player-page-open')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true }));
+        return true;
+      }
+      const pb = document.querySelector('ytmusic-player-bar');
+      const el = pb && (pb.querySelector('.thumbnail-image-wrapper') || pb.querySelector('img.image') || pb.querySelector('.title') || pb.querySelector('.toggle-player-page-button'));
+      if (!el) return false;
+      ['mousedown', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, cancelable: true, view: window })));
+      return true;
+    })()`,
     like: () => `(() => {
       const r = document.querySelector('ytmusic-player-bar ytmusic-like-button-renderer');
       if (!r) return false;
@@ -201,7 +263,7 @@ window.YTM = (() => {
       title: (it.querySelector('.song-title') || {}).textContent?.trim() || '',
       artist: (it.querySelector('.byline') || {}).textContent?.trim() || '',
       duration: (it.querySelector('.duration') || {}).textContent?.trim() || '',
-      art: (it.querySelector('img') || {}).src || '',
+      art: (() => { try { const th = it.data && it.data.thumbnail && it.data.thumbnail.thumbnails; if (th && th.length) return (th[1] || th[0]).url; } catch (e) {} const sc = (it.querySelector('img') || {}).src || ''; return /^data:/.test(sc) ? '' : sc; })(),
       current: it.hasAttribute('selected') || it.getAttribute('play-button-state') === 'playing' || it.getAttribute('play-button-state') === 'paused',
     })).filter(x => x.title);
   })()`;
@@ -255,5 +317,5 @@ window.YTM = (() => {
     } catch (e) { return { loggedIn: null, items: [], error: String(e) }; }
   })()`;
 
-  return { layoutCSS, themeCSS, stateScript, commands, queueScript, playlistsScript };
+  return { layoutCSS, themeCSS, stateScript, commands, queueScript, playlistsScript, audioScript, EQ_FREQS };
 })();

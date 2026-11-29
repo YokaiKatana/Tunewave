@@ -307,3 +307,44 @@ body { background-image: var(--pattern); background-position: center; }
 .pat-prev { height: 56px; background-color: var(--surface); background-repeat: repeat; display: grid; place-items: center; }
 .pat-prev span { font-size: 12px; color: var(--subtext); }
 .pat-name { display: block; padding: 7px 8px; font-size: 12px; font-weight: 600; }
+
+/* Custom theme builder */
+.theme-card { position: relative; }
+.theme-del { position: absolute; top: 6px; right: 6px; z-index: 3; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.6); display: grid; place-items: center; opacity: 0; transition: opacity .12s, background .12s; }
+.theme-card:hover .theme-del { opacity: 1; }
+.theme-del:hover { background: #e81123; }
+.theme-del .ic { width: 13px; height: 13px; color: #fff; }
+.theme-new .tn-prev { display: grid; place-items: center; color: var(--subtext); border: 2px dashed rgba(255,255,255,.2); background: transparent !important; }
+.theme-new .tn-prev .ic { width: 26px; height: 26px; }
+.theme-new:hover .tn-prev { color: var(--text); border-color: var(--text); }
+#theme-editor { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; }
+.te-card { position: relative; width: min(360px, calc(100vw - 48px)); background: var(--surface); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 18px 20px 20px; box-shadow: 0 24px 70px rgba(0,0,0,.6); animation: pop .16s ease; }
+.te-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+.te-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; }
+.te-row input[type=text] { flex: 1; background: var(--elevated); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; padding: 7px 10px; color: var(--text); outline: none; }
+.te-row input[type=text]:focus { border-color: var(--accent); }
+.te-actions { margin-top: 14px; display: flex; justify-content: flex-end; }
+
+/* Equalizer */
+#eq-panel { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; }
+.eq-card { position: relative; width: min(520px, calc(100vw - 48px)); background: var(--surface); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 16px 20px 18px; box-shadow: 0 24px 70px rgba(0,0,0,.6); animation: pop .16s ease; }
+.eq-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.eq-title { font-size: 17px; font-weight: 700; flex: 1; }
+.eq-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.eq-preset { background: var(--elevated); color: var(--text); font-size: 12.5px; padding: 6px 11px; border-radius: 999px; transition: background .12s; }
+.eq-preset:hover { background: var(--hover); }
+.eq-preset.active { background: var(--accent); color: var(--on-accent); }
+.eq-bands { display: flex; justify-content: space-between; gap: 4px; padding: 6px 0 2px; }
+.eq-band { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.eq-band input[type=range] { -webkit-appearance: slider-vertical; appearance: slider-vertical; writing-mode: vertical-lr; direction: rtl; width: 22px; height: 110px; accent-color: var(--accent); cursor: pointer; }
+.eq-band .eq-flabel { font-size: 10px; color: var(--subtext); }
+.eq-boost-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.eq-boost-row > span:first-child { font-size: 14px; font-weight: 600; }
+.eq-boost-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+.eq-boost-val { font-size: 13px; color: var(--subtext); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.eq-note { font-size: 12px; color: var(--subtext); margin-top: 12px; }
+#eq-panel.eq-off .eq-presets, #eq-panel.eq-off .eq-bands, #eq-panel.eq-off .eq-boost-row { opacity: .4; pointer-events: none; }
+
+/* Clickable artist name */
+.pl-artist.linkable, .np-artist.linkable { cursor: pointer; }
+.pl-artist.linkable:hover, .np-artist.linkable:hover { color: var(--text); text-decoration: underline; }

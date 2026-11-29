@@ -12,7 +12,7 @@
   const app = $('#app');
 
   // ---------- settings ----------
-  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', skin: 'modern', dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true };
+  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', skin: 'modern', customThemes: [], eq: { enabled: false, preset: 'flat', gains: [0,0,0,0,0,0,0,0,0,0], boost: 100 }, dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true, npFile: false, notifyTrack: false, taskbarProgress: true, startOnLogin: false, launchToTray: false };
   const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tw-settings') || '{}') }; } catch { return { ...DEFAULTS }; } })();
   const save = () => { try { localStorage.setItem('tw-settings', JSON.stringify(settings)); } catch {} };
 
@@ -53,7 +53,9 @@
 
   // ---------- theming ----------
   let dynColor = null;
-  const theme = () => window.TW_THEMES.find((t) => t.id === settings.theme) || window.TW_THEMES[0];
+  const allThemes = () => window.TW_THEMES.concat(settings.customThemes || []);
+  const theme = () => allThemes().find((t) => t.id === settings.theme) || window.TW_THEMES[0];
+  const mix = (hexA, hexB, t) => { const a = C.hexToRgb(hexA), b = C.hexToRgb(hexB); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const accent = () => (settings.dynamicAccent && dynColor ? C.liftForDark(dynColor) : settings.customAccent || theme().accent);
 
   function applyTheme() {
@@ -165,6 +167,10 @@
     const fallback = id.startsWith('VL') ? 'playlist?list=' + encodeURIComponent(id.slice(2)) : 'browse/' + encodeURIComponent(id);
     go(browse(id), fallback);
   }
+  function openArtist() {
+    if (!onYTM() || !state.artistId) return;
+    go(browse(state.artistId), 'channel/' + state.artistId);
+  }
   function search(q) {
     q = q.trim(); if (!q) return;
     go({ searchEndpoint: { query: q } }, 'search?q=' + encodeURIComponent(q));
@@ -246,6 +252,9 @@
       $('#pl-artist').textContent = s.hasTrack ? s.artist : '';
       $('#np-title').textContent = s.hasTrack ? s.title : 'Nothing playing';
       $('#np-artist').textContent = s.hasTrack ? [s.artist, s.album].filter(Boolean).join(' · ') : 'Pick something to listen to';
+      const canArtist = !!(s.hasTrack && s.artistId);
+      $('#pl-artist').classList.toggle('linkable', canArtist);
+      $('#np-artist').classList.toggle('linkable', canArtist);
       setArt(s.hasTrack ? s.art : '');
       api.nowPlaying({ hasTrack: s.hasTrack, playing: s.playing, title: s.title, artist: s.artist });
       setTimeout(refreshQueue, 600);
@@ -383,15 +392,43 @@
   const closeModal = () => ($('#modal').hidden = true);
   function renderThemeGrid() {
     const g = $('#theme-grid'); if (!g) return;
-    g.innerHTML = window.TW_THEMES.map((t) => `
+    const cards = allThemes().map((t) => {
+      const custom = (settings.customThemes || []).some((c) => c.id === t.id);
+      return `
       <button class="theme-card${t.id === settings.theme ? ' active' : ''}" data-theme="${t.id}" style="--tp-accent:${t.accent}">
+        ${custom ? `<span class="theme-del" data-deltheme="${t.id}" title="Delete theme">${window.twIcon('close')}</span>` : ''}
         <div class="theme-prev" style="background:${t.bg}">
           <div class="tp-side" style="background:${t.surface}"></div>
           <div class="tp-main" style="background:linear-gradient(180deg, ${t.elevated}, ${t.surface})"></div>
           <div class="tp-bar" style="background:${t.bg}"><i></i></div>
         </div>
         <div class="theme-name"><span>${esc(t.name)}</span>${t.id === settings.theme ? window.twIcon('check') : ''}</div>
-      </button>`).join('');
+      </button>`;
+    }).join('');
+    const newCard = `<button class="theme-card theme-new" data-newtheme="1"><div class="theme-prev tn-prev">${window.twIcon('cross')}</div><div class="theme-name"><span>New theme</span></div></button>`;
+    g.innerHTML = cards + newCard;
+  }
+
+  // ---- custom theme editor ----
+  function openThemeEditor() {
+    const base = theme();
+    $('#te-name').value = 'My theme';
+    $('#te-bg').value = base.bg; $('#te-surface').value = base.surface; $('#te-elevated').value = base.elevated;
+    $('#te-accent').value = accent(); $('#te-text').value = base.text;
+    $('#theme-editor').hidden = false;
+  }
+  function closeThemeEditor() { $('#theme-editor').hidden = true; }
+  function saveCustomTheme() {
+    const bg = $('#te-bg').value, surface = $('#te-surface').value, elevated = $('#te-elevated').value, text = $('#te-text').value, acc = $('#te-accent').value;
+    const t = { id: 'custom-' + Date.now(), name: ($('#te-name').value || 'My theme').slice(0, 24), bg, surface, elevated, hover: mix(elevated, text, 0.12), accent: acc, text, subtext: mix(bg, text, 0.6) };
+    settings.customThemes = (settings.customThemes || []).concat(t);
+    settings.theme = t.id; settings.customAccent = '';
+    save(); applyTheme(); syncSettingsUI(); closeThemeEditor();
+  }
+  function deleteCustomTheme(id) {
+    settings.customThemes = (settings.customThemes || []).filter((c) => c.id !== id);
+    if (settings.theme === id) settings.theme = 'classic';
+    save(); applyTheme(); syncSettingsUI();
   }
   function syncSettingsUI() {
     $('#accent-picker').value = settings.customAccent || theme().accent;
@@ -404,6 +441,11 @@
     $('#opt-close-tray').checked = settings.closeToTray;
     $('#opt-min-tray').checked = settings.minimizeToTray;
     $('#opt-media-keys').checked = settings.mediaKeys;
+    $('#opt-np-file').checked = settings.npFile;
+    $('#opt-notify').checked = settings.notifyTrack;
+    $('#opt-taskbar').checked = settings.taskbarProgress;
+    $('#opt-startup').checked = settings.startOnLogin;
+    $('#opt-launch-tray').checked = settings.launchToTray;
   }
 
   // ---------- account ----------
@@ -431,6 +473,7 @@
   wv.addEventListener('dom-ready', () => {
     wvReady = true;
     injectYtmCss().then(() => setTimeout(() => $('#loader').classList.add('gone'), onYTM() ? 350 : 0));
+    if (settings.eq && settings.eq.enabled) setTimeout(applyEq, 1500);
     updateNavState();
     if (onYTM()) {
       setTimeout(() => refreshPlaylists(), 2500);
@@ -460,9 +503,12 @@
     if (t.classList.contains('pl-item')) return openPlaylist(t.dataset.id);
     if (t.classList.contains('q-item')) return cmd('playQueueItem', Number(t.dataset.qi));
     if (t.dataset.sleep) { setSleep(t.dataset.sleep); closeSleepMenu(); return; }
+    if (t.dataset.deltheme) { deleteCustomTheme(t.dataset.deltheme); return; }
+    if (t.dataset.newtheme) { openThemeEditor(); return; }
     if (t.dataset.theme) { settings.theme = t.dataset.theme; settings.customAccent = ''; save(); applyTheme(); syncSettingsUI(); return; }
     if (t.dataset.pattern) { settings.pattern = t.dataset.pattern; save(); applyPattern(); renderPatternGrid(); return; }
     if (t.dataset.skin) { settings.skin = t.dataset.skin; save(); renderSkinGrid(); sendMiniState(); return; }
+    if (t.dataset.preset) { settings.eq.preset = t.dataset.preset; settings.eq.gains = (EQ_PRESETS[t.dataset.preset] || settings.eq.gains).slice(); save(); renderEqPanel(); applyEq(); return; }
     if (t.dataset.tab) return openModal(t.dataset.tab);
     switch (t.id) {
       case 'btn-back': wv.canGoBack() && wv.goBack(); break;
@@ -479,6 +525,8 @@
       case 'btn-repeat': cmd('repeat'); break;
       case 'pl-like': case 'np-like': cmd('like'); break;
       case 'btn-mute': cmd('mute'); break;
+      case 'btn-eq': openEq(); break;
+      case 'eq-close': closeEq(); break;
       case 'btn-sleep': $('#sleep-menu').hidden ? openSleepMenu() : closeSleepMenu(); break;
       case 'btn-mini': enterMini(); break;
       case 'pl-art-wrap': case 'btn-fullplayer': case 'btn-open-queue':
@@ -498,6 +546,15 @@
   $('#search-form').addEventListener('submit', (e) => { e.preventDefault(); search($('#search-input').value); $('#search-input').blur(); });
   $('#lib-filter').addEventListener('input', renderPlaylists);
   $('#accent-picker').addEventListener('input', (e) => { settings.customAccent = e.target.value; settings.dynamicAccent = false; save(); applyTheme(); $('#opt-dynamic-accent').checked = false; });
+  $('#te-close').addEventListener('click', closeThemeEditor);
+  $('#te-backdrop').addEventListener('click', closeThemeEditor);
+  $('#te-save').addEventListener('click', saveCustomTheme);
+  $('#eq-backdrop').addEventListener('click', closeEq);
+  $('#pl-artist').addEventListener('click', openArtist);
+  $('#np-artist').addEventListener('click', openArtist);
+  $('#eq-enable').addEventListener('change', (e) => { settings.eq.enabled = e.target.checked; save(); renderEqPanel(); applyEq(); });
+  $('#eq-boost').addEventListener('input', (e) => { settings.eq.boost = Number(e.target.value); $('#eq-boost-val').textContent = settings.eq.boost + '%'; save(); applyEq(); });
+  $('#eq-bands').addEventListener('input', (e) => { const b = e.target.closest('[data-band]'); if (!b) return; settings.eq.gains[Number(b.dataset.band)] = Number(b.value); settings.eq.preset = 'custom'; save(); $('#eq-presets .eq-preset.active')?.classList.remove('active'); applyEq(); });
   const bindOpt = (id, key, after) => $(id).addEventListener('change', (e) => { settings[key] = e.target.checked; save(); after && after(); });
   bindOpt('#opt-dynamic', 'dynamic', () => { if (settings.dynamic && lastArt && !dynColor) { const a = lastArt; lastArt = ''; setArt(a); } applyTint(); });
   bindOpt('#opt-dynamic-accent', 'dynamicAccent', () => { if (settings.dynamicAccent && lastArt && !dynColor) { const a = lastArt; lastArt = ''; setArt(a); } applyTheme(); });
@@ -509,6 +566,21 @@
   bindOpt('#opt-close-tray', 'closeToTray', pushTray);
   bindOpt('#opt-min-tray', 'minimizeToTray', pushTray);
   bindOpt('#opt-media-keys', 'mediaKeys', () => api.setMediaKeys && api.setMediaKeys(settings.mediaKeys));
+  bindOpt('#opt-np-file', 'npFile', () => api.setNpFile && api.setNpFile(settings.npFile));
+  bindOpt('#opt-notify', 'notifyTrack', () => api.setNotifyTrack && api.setNotifyTrack(settings.notifyTrack));
+  bindOpt('#opt-taskbar', 'taskbarProgress', () => api.setTaskbarProgress && api.setTaskbarProgress(settings.taskbarProgress));
+  const pushStartup = () => api.setStartup && api.setStartup({ startOnLogin: settings.startOnLogin, launchToTray: settings.launchToTray });
+  bindOpt('#opt-startup', 'startOnLogin', pushStartup);
+  bindOpt('#opt-launch-tray', 'launchToTray', pushStartup);
+  $('#btn-open-np').addEventListener('click', () => api.openNpDir && api.openNpDir());
+  $('#btn-backup').addEventListener('click', async () => { if (api.backupSettings) { const ok = await api.backupSettings(JSON.stringify(settings, null, 2)); toast(ok ? 'Settings backed up' : 'Backup cancelled'); } });
+  $('#btn-restore').addEventListener('click', async () => {
+    if (!api.restoreSettings) return;
+    const json = await api.restoreSettings();
+    if (!json) { toast('Restore cancelled'); return; }
+    try { const incoming = JSON.parse(json); Object.assign(settings, incoming); save(); applyTheme(); applyLayout(); syncSettingsUI(); pushAllToMain(); toast('Settings restored'); }
+    catch { toast("Couldn't read that settings file"); }
+  });
 
   function shortcut(name) {
     switch (name) {
@@ -541,7 +613,7 @@
   // mouse back/forward buttons
   window.addEventListener('mouseup', (e) => { if (e.button === 3) shortcut('back'); if (e.button === 4) shortcut('forward'); });
 
-  api.onPlayerCommand((c) => cmd(c));
+  api.onPlayerCommand((c) => { if (c === 'artist') openArtist(); else cmd(c); });
   if (api.onShortcut) api.onShortcut(shortcut);
   if (api.onSignedIn) api.onSignedIn(afterSignIn);
   if (api.onMiniActive) api.onMiniActive((on) => { miniActive = on; if (on) sendMiniState(); });
@@ -577,7 +649,17 @@
   }
   function sendMiniState() {
     if (!miniActive || !api.sendMiniState) return;
-    api.sendMiniState({ hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration, css: miniColors(), skin: settings.skin });
+    api.sendMiniState({ hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration, css: miniColors(), skin: settings.skin, artistId: state.artistId });
+  }
+  let lastProgressSent = 0;
+  function maybeSendProgress() {
+    if (!settings.taskbarProgress || !api.sendProgress) return;
+    const now = performance.now();
+    if (now - lastProgressSent < 1000) return;
+    lastProgressSent = now;
+    const d = state.duration || 0;
+    const t = state.playing ? Math.min(d || Infinity, state.time + (now - stamp) / 1000) : state.time;
+    api.sendProgress({ hasTrack: state.hasTrack, playing: state.playing, duration: d, fraction: d ? t / d : 0 });
   }
 
   // ---------- sleep timer ----------
@@ -631,6 +713,40 @@
     $('#btn-sleep').title = `Sleep timer — ${mm}:${String(ss).padStart(2, '0')} left`;
   }
 
+  // ---------- equalizer ----------
+  const EQ_FREQS = ['31','62','125','250','500','1k','2k','4k','8k','16k'];
+  const EQ_PRESETS = {
+    flat:      [0,0,0,0,0,0,0,0,0,0],
+    bass:      [6,5,4,2,0,0,0,0,0,0],
+    treble:    [0,0,0,0,0,2,4,5,6,6],
+    vocal:     [-2,-1,0,2,4,4,3,1,0,-1],
+    rock:      [4,3,1,-1,-1,0,2,3,4,4],
+    pop:       [-1,0,2,3,3,2,0,-1,-1,-1],
+    electronic:[5,4,1,0,-1,1,0,1,4,5],
+    classical: [4,3,2,1,-1,-1,0,2,3,4],
+    loudness:  [6,4,0,0,-2,0,2,4,6,6],
+  };
+  const EQ_PRESET_NAMES = { flat:'Flat', bass:'Bass boost', treble:'Treble', vocal:'Vocal', rock:'Rock', pop:'Pop', electronic:'Electronic', classical:'Classical', loudness:'Loudness', custom:'Custom' };
+  function applyEq() {
+    if (!onYTM()) return;
+    const eq = settings.eq;
+    run(window.YTM.audioScript(eq.enabled, eq.gains, (eq.boost || 100) / 100), true);
+  }
+  function renderEqPanel() {
+    const eq = settings.eq;
+    $('#eq-panel').classList.toggle('eq-off', !eq.enabled);
+    $('#eq-enable').checked = eq.enabled;
+    // presets
+    const order = ['flat','bass','treble','vocal','rock','pop','electronic','classical','loudness'];
+    $('#eq-presets').innerHTML = order.map((k) => `<button class="eq-preset${eq.preset === k ? ' active' : ''}" data-preset="${k}">${EQ_PRESET_NAMES[k]}</button>`).join('') + (eq.preset === 'custom' ? `<button class="eq-preset active" data-preset="custom">Custom</button>` : '');
+    // bands
+    $('#eq-bands').innerHTML = EQ_FREQS.map((f, i) => `<div class="eq-band"><input type="range" min="-12" max="12" step="1" value="${eq.gains[i] || 0}" data-band="${i}" /><span class="eq-flabel">${f}</span></div>`).join('');
+    $('#eq-boost').value = eq.boost || 100;
+    $('#eq-boost-val').textContent = (eq.boost || 100) + '%';
+  }
+  function openEq() { renderEqPanel(); $('#eq-panel').hidden = false; }
+  function closeEq() { $('#eq-panel').hidden = true; }
+
   // ---------- updates ----------
   function showUpdate(u) {
     if (!u) return;
@@ -664,7 +780,15 @@
 
   // ---------- start ----------
   if (api.setTrayBehavior) api.setTrayBehavior({ closeToTray: settings.closeToTray, minimizeToTray: settings.minimizeToTray });
-  if (api.setMediaKeys) api.setMediaKeys(settings.mediaKeys);
+  function pushAllToMain() {
+    api.setTrayBehavior && api.setTrayBehavior({ closeToTray: settings.closeToTray, minimizeToTray: settings.minimizeToTray });
+    api.setMediaKeys && api.setMediaKeys(settings.mediaKeys);
+    api.setNpFile && api.setNpFile(settings.npFile);
+    api.setNotifyTrack && api.setNotifyTrack(settings.notifyTrack);
+    api.setTaskbarProgress && api.setTaskbarProgress(settings.taskbarProgress);
+    api.setStartup && api.setStartup({ startOnLogin: settings.startOnLogin, launchToTray: settings.launchToTray });
+  }
+  pushAllToMain();
   applyLayout();
   applyTheme();
   renderPlaylists();

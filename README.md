@@ -36,6 +36,9 @@ Download `Tunewave-Portable-X.Y.Z-Windows.zip` from the [Releases](../../release
 - **Sleep timer** (15/30/45/60 min or end of song).
 - **Background patterns** that tint to your theme colour.
 - **Retro mini-player skins** (Classic Winamp-style LCD, Luna Blue, Amber Hi-Fi, Vaporwave, Modern).
+- **Equalizer** (10-band + presets) and **volume boost** up to 300%.
+- **Custom theme builder** — design and save your own colour themes.
+- **Now-playing file for OBS**, track-change notifications, taskbar progress, start-with-Windows, and settings backup/restore.
 - Keyboard: `Space` play/pause · `Ctrl+→/←` next/previous · `Ctrl+↑/↓` volume · `M` mute · `Ctrl+K` search · `Alt+←/→` back/forward · `Ctrl+R` reload.
 
 ## If something breaks

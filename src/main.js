@@ -1,7 +1,7 @@
 // Tunewave — main process
 // A Spotify-style desktop shell around YouTube Music (uses your own YouTube Music / Premium login).
 
-const { app, BrowserWindow, ipcMain, session, shell, nativeImage, net, Menu, Tray, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, nativeImage, net, Menu, Tray, globalShortcut, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -273,10 +273,82 @@ ipcMain.on('titlebar-colors', (_e, { color, symbolColor }) => {
 
 ipcMain.on('now-playing', (_e, np) => {
   const changed = np.playing !== lastNowPlaying.playing || np.hasTrack !== lastNowPlaying.hasTrack;
+  const titleChanged = np.title !== lastNowPlaying.title;
   lastNowPlaying = np;
   if (win) win.setTitle(np.hasTrack && np.title ? `${np.title} · ${np.artist || ''} — Tunewave` : 'Tunewave');
   if (changed) updateThumbar();
   updateTrayMenu();
+  if (npFileEnabled && (titleChanged || changed)) writeNowPlayingFile(np);
+  if (titleChanged) maybeNotify(np);
+});
+
+// ---- Now-playing file output (for OBS / streamers) ----
+let npFileEnabled = false;
+const npDir = () => path.join(app.getPath('documents'), 'Tunewave');
+function writeNowPlayingFile(np) {
+  try {
+    const dir = npDir(); fs.mkdirSync(dir, { recursive: true });
+    const has = np && np.hasTrack && np.title;
+    fs.writeFileSync(path.join(dir, 'now-playing.txt'), has ? `${np.artist ? np.artist + ' - ' : ''}${np.title}` : '');
+    fs.writeFileSync(path.join(dir, 'title.txt'), has ? np.title : '');
+    fs.writeFileSync(path.join(dir, 'artist.txt'), has && np.artist ? np.artist : '');
+  } catch {}
+}
+ipcMain.on('np-file', (_e, enabled) => { npFileEnabled = !!enabled; writeNowPlayingFile(npFileEnabled ? lastNowPlaying : null); });
+ipcMain.handle('np-file-dir', () => npDir());
+ipcMain.on('open-np-dir', () => { try { fs.mkdirSync(npDir(), { recursive: true }); shell.openPath(npDir()); } catch {} });
+
+// ---- Track-change desktop notifications ----
+let notifyEnabled = false;
+let lastNotifiedTitle = '';
+async function maybeNotify(np) {
+  if (!notifyEnabled || !np || !np.hasTrack || !np.playing || !np.title) return;
+  if (np.title === lastNotifiedTitle) return;
+  lastNotifiedTitle = np.title;
+  if (win && win.isVisible() && win.isFocused() && !miniWin) return; // don't interrupt when they're watching
+  let icon;
+  try { if (np.art) { const res = await net.fetch(np.art); icon = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer())); } } catch {}
+  try {
+    const n = new Notification({ title: np.title, body: np.artist || '', icon, silent: true });
+    n.on('click', () => { if (miniWin) closeMini(true); else if (win) { win.show(); win.focus(); } });
+    n.show();
+  } catch {}
+}
+ipcMain.on('notify-track', (_e, enabled) => { notifyEnabled = !!enabled; });
+
+// ---- Taskbar progress bar ----
+let taskbarProg = true;
+ipcMain.on('taskbar-progress-enabled', (_e, enabled) => { taskbarProg = !!enabled; if (!enabled && win) try { win.setProgressBar(-1); } catch {} });
+ipcMain.on('progress', (_e, p) => {
+  if (!win || !taskbarProg) return;
+  try {
+    if (!p || !p.hasTrack || !p.duration) { win.setProgressBar(-1); return; }
+    win.setProgressBar(Math.max(0, Math.min(1, p.fraction || 0)), { mode: p.playing ? 'normal' : 'paused' });
+  } catch {}
+}
+);
+
+// ---- Start on login / launch to tray ----
+ipcMain.on('startup-settings', (_e, s) => {
+  if (process.platform === 'linux') return; // handled differently per distro
+  try { app.setLoginItemSettings({ openAtLogin: !!(s && s.startOnLogin), args: s && s.launchToTray ? ['--hidden'] : [] }); } catch {}
+});
+
+// ---- Settings backup / restore ----
+ipcMain.handle('backup-settings', async (_e, json) => {
+  try {
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Back up Tunewave settings', defaultPath: 'tunewave-settings.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+    if (canceled || !filePath) return false;
+    fs.writeFileSync(filePath, typeof json === 'string' ? json : JSON.stringify(json, null, 2));
+    return true;
+  } catch { return false; }
+});
+ipcMain.handle('restore-settings', async () => {
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Restore Tunewave settings', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+    if (canceled || !filePaths || !filePaths[0]) return null;
+    return fs.readFileSync(filePaths[0], 'utf8');
+  } catch { return null; }
 });
 
 // ---- Sign-in window ----

@@ -113,6 +113,7 @@
         </div>
       </div>
       <div class="pl-right">
+        <button class="icon-btn" id="btn-eq" title="Equalizer" data-icon="eq"></button>
         <button class="icon-btn" id="btn-sleep" title="Sleep timer"><span class="badge" id="sleep-badge" hidden></span></button>
         <button class="icon-btn" id="btn-mini" title="Mini player" data-icon="mini"></button>
         <button class="icon-btn" id="btn-fullplayer" title="Full player & lyrics" data-icon="openFull"></button>
@@ -181,6 +182,30 @@
             <label class="switch"><input type="checkbox" id="opt-media-keys" /><span></span></label>
           </div>
           <div class="setting-row">
+            <div><div class="s-title">Start with Windows</div><div class="s-sub">Launch Tunewave automatically when you sign in.</div></div>
+            <label class="switch"><input type="checkbox" id="opt-startup" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="s-title">Launch to tray</div><div class="s-sub">When auto-started, open hidden in the tray instead of showing the window.</div></div>
+            <label class="switch"><input type="checkbox" id="opt-launch-tray" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="s-title">Taskbar progress bar</div><div class="s-sub">Show the current track's progress on the taskbar icon (Windows).</div></div>
+            <label class="switch"><input type="checkbox" id="opt-taskbar" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="s-title">Track-change notifications</div><div class="s-sub">Pop a notification with the song and cover when the track changes and Tunewave isn't in focus.</div></div>
+            <label class="switch"><input type="checkbox" id="opt-notify" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="s-title">Now-playing file (for OBS / streamers)</div><div class="s-sub">Write the current song to text files other apps can read. <button class="link-btn" id="btn-open-np">Open folder</button></div></div>
+            <label class="switch"><input type="checkbox" id="opt-np-file" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div class="s-title">Back up / restore settings</div><div class="s-sub">Save all your Tunewave settings to a file, or load them back.</div></div>
+            <div class="row-gap"><button class="pill ghost" id="btn-backup">Back up</button><button class="pill ghost" id="btn-restore">Restore</button></div>
+          </div>
+          <div class="setting-row">
             <div><div class="s-title">Show original YouTube Music controls</div><div class="s-sub">Fallback if YouTube changes its page and something stops working.</div></div>
             <label class="switch"><input type="checkbox" id="opt-original" /><span></span></label>
           </div>
@@ -231,6 +256,41 @@
         <button class="pill" id="btn-privacy-ok">Got it</button>
         <button class="link-btn" id="btn-privacy-source">View the source code</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Equalizer -->
+  <div id="eq-panel" hidden>
+    <div class="modal-backdrop" id="eq-backdrop"></div>
+    <div class="eq-card">
+      <div class="eq-head">
+        <span class="eq-title">Equalizer</span>
+        <label class="switch" title="Enable equalizer"><input type="checkbox" id="eq-enable" /><span></span></label>
+        <button class="icon-btn small" id="eq-close" data-icon="close"></button>
+      </div>
+      <div class="eq-presets" id="eq-presets"></div>
+      <div class="eq-bands" id="eq-bands"></div>
+      <div class="eq-boost-row">
+        <span>Volume boost</span>
+        <input type="range" id="eq-boost" min="100" max="300" step="5" value="100" />
+        <span id="eq-boost-val" class="eq-boost-val">100%</span>
+      </div>
+      <div class="eq-note">Turn the equaliser off to restore the original sound.</div>
+    </div>
+  </div>
+
+  <!-- Custom theme editor -->
+  <div id="theme-editor" hidden>
+    <div class="modal-backdrop" id="te-backdrop"></div>
+    <div class="te-card">
+      <div class="te-head"><span>New theme</span><button class="icon-btn small" id="te-close" data-icon="close"></button></div>
+      <label class="te-row"><span>Name</span><input id="te-name" type="text" maxlength="24" value="My theme" /></label>
+      <label class="te-row"><span>Background</span><input id="te-bg" type="color" value="#000000" /></label>
+      <label class="te-row"><span>Surface</span><input id="te-surface" type="color" value="#121212" /></label>
+      <label class="te-row"><span>Panels</span><input id="te-elevated" type="color" value="#1f1f1f" /></label>
+      <label class="te-row"><span>Accent</span><input id="te-accent" type="color" value="#1ed760" /></label>
+      <label class="te-row"><span>Text</span><input id="te-text" type="color" value="#ffffff" /></label>
+      <div class="te-actions"><button class="pill" id="te-save">Save theme</button></div>
     </div>
   </div>
 
