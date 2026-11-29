@@ -35,6 +35,7 @@ Download `Tunewave-Portable-X.Y.Z-Windows.zip` from the [Releases](../../release
 - **Mini player**: a compact, always-on-top widget with artwork and controls.
 - **Sleep timer** (15/30/45/60 min or end of song).
 - **Background patterns** that tint to your theme colour.
+- **Retro mini-player skins** (Classic Winamp-style LCD, Luna Blue, Amber Hi-Fi, Vaporwave, Modern).
 - Keyboard: `Space` play/pause · `Ctrl+→/←` next/previous · `Ctrl+↑/↓` volume · `M` mute · `Ctrl+K` search · `Alt+←/→` back/forward · `Ctrl+R` reload.
 
 ## If something breaks

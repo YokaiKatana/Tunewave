@@ -12,7 +12,7 @@
   const app = $('#app');
 
   // ---------- settings ----------
-  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true };
+  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', skin: 'modern', dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true };
   const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tw-settings') || '{}') }; } catch { return { ...DEFAULTS }; } })();
   const save = () => { try { localStorage.setItem('tw-settings', JSON.stringify(settings)); } catch {} };
 
@@ -67,6 +67,7 @@
     renderThemeGrid();
     applyPattern();
     renderPatternGrid();
+    renderSkinGrid();
     injectYtmCss();
     sendMiniState();
   }
@@ -93,6 +94,22 @@
       <button class="pat-card${p.id === settings.pattern ? ' active' : ''}" data-pattern="${p.id}" title="${p.name}">
         <div class="pat-prev" style="background-image:${p.id === 'none' ? 'none' : window.twPatternUrl(p, col)}">${p.id === 'none' ? '<span>None</span>' : ''}</div>
         <span class="pat-name">${p.name}</span>
+      </button>`).join('');
+  }
+
+  const TW_SKINS = [
+    { id: 'modern', name: 'Modern', prev: 'linear-gradient(180deg,#1f1f1f,#0a0a0a)' },
+    { id: 'classic', name: 'Classic', prev: 'linear-gradient(180deg,#3a4046,#1a1d20)' },
+    { id: 'wmp', name: 'Luna Blue', prev: 'linear-gradient(180deg,#5b9bff,#0f3576)' },
+    { id: 'amber', name: 'Amber Hi-Fi', prev: 'linear-gradient(180deg,#2a2016,#0d0b08)' },
+    { id: 'vapor', name: 'Vaporwave', prev: 'linear-gradient(180deg,#7303c0,#ec38bc)' },
+  ];
+  function renderSkinGrid() {
+    const g = $('#skin-grid'); if (!g) return;
+    g.innerHTML = TW_SKINS.map((k) => `
+      <button class="pat-card${k.id === settings.skin ? ' active' : ''}" data-skin="${k.id}" title="${k.name}">
+        <div class="pat-prev" style="background:${k.prev}"></div>
+        <span class="pat-name">${k.name}</span>
       </button>`).join('');
   }
 
@@ -445,6 +462,7 @@
     if (t.dataset.sleep) { setSleep(t.dataset.sleep); closeSleepMenu(); return; }
     if (t.dataset.theme) { settings.theme = t.dataset.theme; settings.customAccent = ''; save(); applyTheme(); syncSettingsUI(); return; }
     if (t.dataset.pattern) { settings.pattern = t.dataset.pattern; save(); applyPattern(); renderPatternGrid(); return; }
+    if (t.dataset.skin) { settings.skin = t.dataset.skin; save(); renderSkinGrid(); sendMiniState(); return; }
     if (t.dataset.tab) return openModal(t.dataset.tab);
     switch (t.id) {
       case 'btn-back': wv.canGoBack() && wv.goBack(); break;
@@ -559,7 +577,7 @@
   }
   function sendMiniState() {
     if (!miniActive || !api.sendMiniState) return;
-    api.sendMiniState({ hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration, css: miniColors() });
+    api.sendMiniState({ hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration, css: miniColors(), skin: settings.skin });
   }
 
   // ---------- sleep timer ----------

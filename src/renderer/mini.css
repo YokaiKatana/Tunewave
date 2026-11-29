@@ -56,3 +56,61 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .m-controls .like-btn { position: absolute; right: 18px; }
 #mini-root.no-track .m-controls .icon-btn:not(.like-btn), #mini-root.no-track .play-btn { opacity: .45; pointer-events: none; }
 #mini-root.no-track .like-btn { visibility: hidden; }
+
+/* ===================== SKINS ===================== */
+/* Original retro-styled looks (not copies of Winamp/WMP artwork). "modern" = default (no class). */
+
+/* --- Classic (Winamp-era metallic + green LCD) --- */
+#mini-root.skin-classic { background: linear-gradient(180deg, #3a4046 0%, #23272b 10%, #1a1d20 100%); border: 1px solid #0c0e10; font-family: "Consolas", "Lucida Console", monospace; }
+.skin-classic .m-art-wrap { margin: 30px 14px 0; border-radius: 2px; border: 2px solid #0c0e10; box-shadow: inset 0 0 0 1px #474d52; }
+.skin-classic .m-info { background: #0a0f0a; margin: 10px 14px 2px; padding: 8px 10px; text-align: left; border: 2px inset #2a2f2a; border-radius: 2px; }
+.skin-classic .m-title { color: #28e000; text-shadow: 0 0 6px rgba(40,224,0,.55); font-size: 13px; font-family: inherit; letter-spacing: .5px; }
+.skin-classic .m-artist { color: #1a9a0a; font-size: 11px; font-family: inherit; }
+.skin-classic .m-progress { height: 8px; margin: 8px 14px 0; background: #0a0f0a; border: 1px solid #2a2f2a; border-radius: 1px; }
+.skin-classic .m-fill { background: repeating-linear-gradient(90deg, #39ff14 0 3px, #1a9a0a 3px 5px); border-radius: 0; }
+.skin-classic .m-controls { gap: 8px; }
+.skin-classic .icon-btn { width: 30px; height: 26px; border-radius: 3px; color: #c8d0d6; background: linear-gradient(180deg, #4a5157, #2a2f33); border: 1px solid #0c0e10; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.skin-classic .icon-btn:hover { color: #fff; background: linear-gradient(180deg, #5a626a, #343a3f); }
+.skin-classic .play-btn { width: 42px; height: 34px; border-radius: 4px; color: #28e000; background: linear-gradient(180deg, #4a5157, #2a2f33); border: 1px solid #0c0e10; box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+.skin-classic .like-btn.liked { color: #28e000; }
+.skin-classic .winbtn { background: linear-gradient(180deg, #4a5157, #2a2f33); border: 1px solid #0c0e10; border-radius: 2px; color: #c8d0d6; }
+
+/* --- Luna Blue (XP Media Player era glossy blue) --- */
+#mini-root.skin-wmp { background: linear-gradient(180deg, #5b9bff 0%, #2f6fd6 12%, #1b4fa0 55%, #0f3576 100%); border: 1px solid #0a2a5a; font-family: "Segoe UI", "Tahoma", sans-serif; }
+.skin-wmp .m-art-wrap { border-radius: 6px; border: 1px solid rgba(255,255,255,.45); box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+.skin-wmp .m-title { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.skin-wmp .m-artist { color: #d4e4ff; }
+.skin-wmp .m-progress { background: rgba(255,255,255,.25); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+.skin-wmp .m-fill { background: linear-gradient(180deg, #eaf3ff, #9cc3ff); }
+.skin-wmp .icon-btn { color: #eaf3ff; }
+.skin-wmp .icon-btn:hover { color: #fff; }
+.skin-wmp .play-btn { color: #1b4fa0; background: radial-gradient(circle at 50% 28%, #ffffff, #d4e4ff 55%, #9cc3ff); box-shadow: 0 2px 6px rgba(0,0,0,.4), inset 0 1px 2px #fff; }
+.skin-wmp .like-btn.liked { color: #ffd54a; }
+.skin-wmp .winbtn { background: rgba(255,255,255,.22); color: #fff; }
+
+/* --- Amber Hi-Fi (retro stereo amber LCD) --- */
+#mini-root.skin-amber { background: linear-gradient(180deg, #1a1712 0%, #0d0b08 100%); border: 1px solid #2a2016; font-family: "Consolas", monospace; }
+.skin-amber .m-art-wrap { border: 2px solid #2a2016; border-radius: 2px; }
+.skin-amber .m-info { background: #0a0806; margin: 10px 14px 2px; padding: 8px 10px; text-align: left; border: 2px inset #3a2e1a; border-radius: 2px; }
+.skin-amber .m-title { color: #ffb000; text-shadow: 0 0 6px rgba(255,176,0,.5); font-size: 13px; font-family: inherit; }
+.skin-amber .m-artist { color: #b8720a; font-size: 11px; font-family: inherit; }
+.skin-amber .m-progress { height: 8px; margin: 8px 14px 0; background: #0a0806; border: 1px solid #3a2e1a; }
+.skin-amber .m-fill { background: linear-gradient(180deg, #ffc840, #ff8c00); }
+.skin-amber .icon-btn { color: #ffb000; }
+.skin-amber .icon-btn:hover { color: #ffd98a; }
+.skin-amber .play-btn { color: #ffb000; background: linear-gradient(180deg, #3a2e1a, #1a1712); border: 1px solid #2a2016; }
+.skin-amber .like-btn.liked { color: #ffb000; }
+.skin-amber .winbtn { background: #2a2016; color: #ffb000; }
+
+/* --- Vaporwave --- */
+#mini-root.skin-vapor { background: linear-gradient(180deg, #2b1055 0%, #7303c0 50%, #ec38bc 100%); border: 1px solid #ff3cac; font-family: "Segoe UI", sans-serif; }
+.skin-vapor .m-title { color: #fff; text-shadow: 0 0 8px #ff3cac; }
+.skin-vapor .m-artist { color: #ffd6f5; }
+.skin-vapor .m-art-wrap { border: 1px solid rgba(255,255,255,.3); }
+.skin-vapor .m-progress { background: rgba(255,255,255,.2); }
+.skin-vapor .m-fill { background: linear-gradient(90deg, #00f0ff, #ff3cac); }
+.skin-vapor .icon-btn { color: #ffd6f5; }
+.skin-vapor .icon-btn:hover { color: #fff; }
+.skin-vapor .play-btn { color: #1a0033; background: linear-gradient(135deg, #00f0ff, #ff3cac); }
+.skin-vapor .like-btn.liked { color: #00f0ff; }
+.skin-vapor .winbtn { background: rgba(0,0,0,.3); color: #fff; }

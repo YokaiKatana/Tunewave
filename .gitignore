@@ -6,4 +6,4 @@ out/
 Thumbs.db
 
 # Private signing helper — delivered in chat, never in the repo or releases
-tools/sign-tunewave.ps1
+tools/*.ps1

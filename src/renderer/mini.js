@@ -27,6 +27,16 @@
     }
   } catch {}
 
+  let curSkin = 'modern';
+  function applySkin(skin) {
+    skin = skin || 'modern';
+    if (skin === curSkin) return;
+    if (curSkin !== 'modern') root.classList.remove('skin-' + curSkin);
+    if (skin !== 'modern') root.classList.add('skin-' + skin);
+    curSkin = skin;
+  }
+  try { const s0 = JSON.parse(localStorage.getItem('tw-settings') || '{}'); if (s0.skin) applySkin(s0.skin); } catch {}
+
   let st = { playing: false, hasTrack: false, time: 0, duration: 0 };
   let stamp = performance.now();
   let lastArt = '', lastKey = '';
@@ -42,6 +52,7 @@
 
   function onState(s) {
     st = s; stamp = performance.now();
+    applySkin(s.skin);
     applyColors(s.css);
     root.classList.toggle('no-track', !s.hasTrack);
     const key = `${s.title}|${s.artist}|${s.art}`;
