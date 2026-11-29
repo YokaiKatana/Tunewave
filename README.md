@@ -35,7 +35,7 @@ Download `Tunewave-Portable-X.Y.Z-Windows.zip` from the [Releases](../../release
 - **Mini player**: a compact, always-on-top widget with artwork and controls.
 - **Sleep timer** (15/30/45/60 min or end of song).
 - **Background patterns** that tint to your theme colour.
-- **Retro mini-player skins** (Classic Winamp-style LCD, Luna Blue, Amber Hi-Fi, Vaporwave, Modern).
+- **Authentic Winamp skin** for the pop-out mini player: green VFD with a live spectrum analyser, a fold-out graphic EQ wired to the real 10-band engine, and a fold-out playlist of the live queue — in Classic grey/green, Luna Blue, or a theme-matched colourway. Plus the modern mini widget and the earlier retro colourways.
 - **Equalizer** (10-band + presets) and **volume boost** up to 300%.
 - **Custom theme builder** — design and save your own colour themes.
 - **Now-playing file for OBS**, track-change notifications, taskbar progress, start-with-Windows, and settings backup/restore.

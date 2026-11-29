@@ -146,11 +146,15 @@ window.YTM = (() => {
     return true;
   })()`;
 
-  // Equalizer + volume boost via Web Audio on the YouTube Music <video>.
-  // The internal filter chain is wired once; enabling routes the source through it,
-  // disabling reconnects the source straight to the output (true bypass → sound always restored).
+  // Equalizer + volume boost + balance + spectrum via Web Audio on the YouTube Music <video>.
+  // Graph (wired once):
+  //   source -> analyser                          (always-on tap, observe only; feeds the spectrum)
+  //   source -> preamp -> bands[…] -> panner       (EQ path, used when enabled)
+  //   source -> panner                             (bypass path, used when disabled; panner centred = transparent)
+  //   panner -> destination
+  // Enabling/disabling just repoints the source, so turning the EQ off always restores the original sound.
   const EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-  const audioScript = (enabled, gains, boost) => `(() => {
+  const audioScript = (enabled, gains, boost, balance) => `(() => {
     try {
       const tw = (window.__tw = window.__tw || {});
       const video = document.querySelector('video');
@@ -163,9 +167,13 @@ window.YTM = (() => {
         const preamp = ctx.createGain();
         const freqs = ${JSON.stringify(EQ_FREQS)};
         const bands = freqs.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : (i === freqs.length - 1 ? 'highshelf' : 'peaking'); b.frequency.value = f; b.Q.value = 1.0; b.gain.value = 0; return b; });
-        const analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.82;
-        let prev = preamp; bands.forEach((b) => { prev.connect(b); prev = b; }); prev.connect(analyser); analyser.connect(ctx.destination);
-        tw.audio = { ctx, source, preamp, bands, analyser, enabled: false };
+        const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        const tail = panner || ctx.destination;
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.78;
+        let prev = preamp; bands.forEach((b) => { prev.connect(b); prev = b; }); prev.connect(tail);
+        if (panner) panner.connect(ctx.destination);
+        source.connect(analyser);
+        tw.audio = { ctx, source, preamp, bands, panner, tail, analyser, enabled: false };
         video.addEventListener('play', () => { if (ctx.state === 'suspended') ctx.resume(); });
       }
       const a = tw.audio;
@@ -173,13 +181,36 @@ window.YTM = (() => {
       const EN = ${enabled ? 'true' : 'false'};
       const gains = ${JSON.stringify(gains || [])};
       const boost = ${Number(boost) || 1};
+      const bal = Math.max(-1, Math.min(1, ${Number(balance) || 0}));
       try { a.source.disconnect(); } catch (e) {}
-      if (EN) a.source.connect(a.preamp); else a.source.connect(a.ctx.destination);
+      a.source.connect(a.analyser);
+      if (EN) a.source.connect(a.preamp); else a.source.connect(a.tail);
       a.preamp.gain.value = EN ? boost : 1;
       a.bands.forEach((b, i) => { b.gain.value = EN ? (gains[i] || 0) : 0; });
+      if (a.panner) a.panner.pan.value = bal;
       a.enabled = EN;
       return 'ok';
     } catch (e) { return 'err:' + e.message; }
+  })()`;
+
+  // Compact spectrum for the mini player's Winamp display. Returns ~19 bars (0–255) or null
+  // if the audio graph hasn't been built yet (audioScript must have run at least once).
+  const visualScript = `(() => {
+    try {
+      const a = window.__tw && window.__tw.audio;
+      if (!a || !a.analyser) return null;
+      const n = a.analyser.frequencyBinCount;
+      const buf = new Uint8Array(n);
+      a.analyser.getByteFrequencyData(buf);
+      const OUT = 19, out = new Array(OUT);
+      for (let i = 0; i < OUT; i++) {
+        const lo = Math.floor(Math.pow(i / OUT, 1.7) * n);
+        const hi = Math.max(lo + 1, Math.floor(Math.pow((i + 1) / OUT, 1.7) * n));
+        let m = 0; for (let j = lo; j < hi && j < n; j++) if (buf[j] > m) m = buf[j];
+        out[i] = m;
+      }
+      return out;
+    } catch (e) { return null; }
   })()`;
 
   const commands = {
@@ -317,5 +348,5 @@ window.YTM = (() => {
     } catch (e) { return { loggedIn: null, items: [], error: String(e) }; }
   })()`;
 
-  return { layoutCSS, themeCSS, stateScript, commands, queueScript, playlistsScript, audioScript, EQ_FREQS };
+  return { layoutCSS, themeCSS, stateScript, commands, queueScript, playlistsScript, audioScript, visualScript, EQ_FREQS };
 })();

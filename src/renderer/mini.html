@@ -8,24 +8,96 @@
 </head>
 <body>
   <div id="mini-root" class="no-track">
-    <button class="back winbtn" id="mini-back" title="Back to full player" data-icon="openFull"></button>
-    <div class="winctl">
-      <button class="winbtn" id="mini-min" title="Minimise" data-icon="minimise"></button>
-      <button class="winbtn close" id="mini-exit" title="Back to full player" data-icon="close"></button>
+
+    <!-- ===================== MODERN WIDGET ===================== -->
+    <div class="modern">
+      <button class="back winbtn" id="mini-back" title="Back to full player" data-icon="openFull"></button>
+      <div class="winctl">
+        <button class="winbtn" id="mini-min" title="Minimise" data-icon="minimise"></button>
+        <button class="winbtn close" id="mini-exit" title="Back to full player" data-icon="close"></button>
+      </div>
+
+      <div class="m-art-wrap"><img id="m-art" alt="" /><div class="m-art-ph" data-icon="note"></div></div>
+      <div class="m-info">
+        <div id="m-title" class="m-title">Nothing playing</div>
+        <div id="m-artist" class="m-artist"></div>
+      </div>
+      <div class="m-progress"><div class="m-fill"></div></div>
+      <div class="m-controls">
+        <button class="icon-btn" data-mcmd="prev" data-icon="prev" title="Previous"></button>
+        <button class="play-btn" id="m-play" data-mcmd="playPause" data-icon="play" title="Play"></button>
+        <button class="icon-btn" data-mcmd="next" data-icon="next" title="Next"></button>
+        <button class="icon-btn like-btn" id="m-like" data-mcmd="like" data-icon="heartOutline" title="Like"></button>
+      </div>
     </div>
 
-    <div class="m-art-wrap"><img id="m-art" alt="" /><div class="m-art-ph" data-icon="note"></div></div>
-    <div class="m-info">
-      <div id="m-title" class="m-title">Nothing playing</div>
-      <div id="m-artist" class="m-artist"></div>
+    <!-- ===================== WINAMP LAYOUT ===================== -->
+    <div id="winamp">
+      <!-- Main unit -->
+      <section class="wa-main">
+        <div class="wa-titlebar wa-grip">
+          <span class="wa-tt">TUNEWAVE</span>
+          <div class="wa-wbtns">
+            <button class="wa-wb" id="wa-min" title="Minimise">–</button>
+            <button class="wa-wb wa-x" id="wa-exit" title="Back to full player">×</button>
+          </div>
+        </div>
+        <div class="wa-screen">
+          <div class="wa-screen-top">
+            <div class="wa-time" id="wa-time">--:--</div>
+            <canvas class="wa-viz" id="wa-viz" width="76" height="30"></canvas>
+          </div>
+          <div class="wa-marquee"><span id="wa-song">TUNEWAVE &nbsp;·&nbsp; it really whips the llama's ass</span></div>
+          <div class="wa-indicators">
+            <span id="wa-kbps">--- kbps</span>
+            <span id="wa-khz">44 kHz</span>
+            <span class="wa-st" id="wa-stereo">stereo</span>
+          </div>
+        </div>
+        <div class="wa-knobs">
+          <div class="wa-knob-row"><span class="wa-knob-lbl">VOL</span><div class="wa-hslider wa-vol" id="wa-vol"><div class="wa-fill"></div><div class="wa-thumb"></div></div></div>
+          <div class="wa-knob-row"><span class="wa-knob-lbl">BAL</span><div class="wa-hslider wa-bal" id="wa-bal"><div class="wa-center"></div><div class="wa-thumb"></div></div></div>
+        </div>
+        <div class="wa-seek" id="wa-seek"><div class="wa-fill"></div><div class="wa-thumb"></div></div>
+        <div class="wa-bottom">
+          <div class="wa-transport">
+            <button class="wa-tb" data-mcmd="prev" title="Previous"><svg viewBox="0 0 16 12"><path d="M3 1h2v10H3zM13 1v10L6 6z"/></svg></button>
+            <button class="wa-tb" id="wa-play" data-mcmd="playPause" title="Play / Pause"><svg viewBox="0 0 16 12" id="wa-play-svg"><path d="M3 1l10 5L3 11z"/></svg></button>
+            <button class="wa-tb" data-mcmd="next" title="Next"><svg viewBox="0 0 16 12"><path d="M11 1h2v10h-2zM3 1l7 5-7 5z"/></svg></button>
+            <button class="wa-tb" id="wa-like" data-mcmd="like" title="Like"><svg viewBox="0 0 16 14" id="wa-like-svg"><path d="M8 13C3 9.5 1 7 1 4.5 1 2.6 2.5 1 4.5 1 5.9 1 7.2 1.9 8 3.1 8.8 1.9 10.1 1 11.5 1 13.5 1 15 2.6 15 4.5 15 7 13 9.5 8 13z"/></svg></button>
+            <button class="wa-tb wa-eject" id="wa-eject" title="Open full player"><svg viewBox="0 0 16 12"><path d="M8 2l5 6H3zM3 9h10v1.5H3z"/></svg></button>
+          </div>
+          <div class="wa-shade">
+            <button class="wa-sh-btn" id="wa-eq-toggle" title="Equalizer">EQ</button>
+            <button class="wa-sh-btn" id="wa-pl-toggle" title="Playlist">PL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Equalizer unit -->
+      <section class="wa-unit wa-eq" id="wa-eq" hidden>
+        <div class="wa-titlebar wa-grip"><span class="wa-tt">EQUALIZER</span></div>
+        <div class="wa-eq-body">
+          <div class="wa-eq-head">
+            <button class="wa-eq-on" id="wa-eq-on">ON</button>
+            <canvas class="wa-eq-graph" id="wa-eq-graph" width="110" height="26"></canvas>
+            <button class="wa-eq-on" id="wa-eq-presets">PRESETS</button>
+          </div>
+          <div class="wa-eq-sliders" id="wa-eq-sliders"></div>
+        </div>
+        <div class="wa-eq-presets-menu" id="wa-eq-menu" hidden></div>
+      </section>
+
+      <!-- Playlist unit -->
+      <section class="wa-unit wa-pl" id="wa-pl" hidden>
+        <div class="wa-titlebar wa-grip">
+          <span class="wa-tt">PLAYLIST</span>
+          <span class="wa-pl-count" id="wa-pl-count"></span>
+        </div>
+        <div class="wa-pl-list" id="wa-pl-list"></div>
+      </section>
     </div>
-    <div class="m-progress"><div class="m-fill"></div></div>
-    <div class="m-controls">
-      <button class="icon-btn" data-mcmd="prev" data-icon="prev" title="Previous"></button>
-      <button class="play-btn" id="m-play" data-mcmd="playPause" data-icon="play" title="Play"></button>
-      <button class="icon-btn" data-mcmd="next" data-icon="next" title="Next"></button>
-      <button class="icon-btn like-btn" id="m-like" data-mcmd="like" data-icon="heartOutline" title="Like"></button>
-    </div>
+
   </div>
   <script src="themes.js"></script>
   <script src="icons.js"></script>

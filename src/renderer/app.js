@@ -12,7 +12,7 @@
   const app = $('#app');
 
   // ---------- settings ----------
-  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', skin: 'modern', customThemes: [], eq: { enabled: false, preset: 'flat', gains: [0,0,0,0,0,0,0,0,0,0], boost: 100 }, dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true, npFile: false, notifyTrack: false, taskbarProgress: true, startOnLogin: false, launchToTray: false };
+  const DEFAULTS = { theme: 'classic', customAccent: '', pattern: 'none', skin: 'modern', customThemes: [], eq: { enabled: false, preset: 'flat', gains: [0,0,0,0,0,0,0,0,0,0], boost: 100 }, balance: 0, dynamic: true, dynamicAccent: false, autoClose: true, showNP: true, compact: false, original: false, volume: 100, closeToTray: true, minimizeToTray: false, mediaKeys: true, npFile: false, notifyTrack: false, taskbarProgress: true, startOnLogin: false, launchToTray: false };
   const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tw-settings') || '{}') }; } catch { return { ...DEFAULTS }; } })();
   const save = () => { try { localStorage.setItem('tw-settings', JSON.stringify(settings)); } catch {} };
 
@@ -101,6 +101,9 @@
 
   const TW_SKINS = [
     { id: 'modern', name: 'Modern', prev: 'linear-gradient(180deg,#1f1f1f,#0a0a0a)' },
+    { id: 'winamp', name: 'Winamp Classic', prev: 'linear-gradient(180deg,#5a6168,#20242a 60%,#15181c)' },
+    { id: 'winamp-blue', name: 'Winamp Blue', prev: 'linear-gradient(180deg,#5b9bff,#2f6fd6 40%,#15336e)' },
+    { id: 'winamp-theme', name: 'Winamp · Theme', prev: 'linear-gradient(180deg,var(--elevated),var(--surface))' },
     { id: 'classic', name: 'Classic', prev: 'linear-gradient(180deg,#3a4046,#1a1d20)' },
     { id: 'wmp', name: 'Luna Blue', prev: 'linear-gradient(180deg,#5b9bff,#0f3576)' },
     { id: 'amber', name: 'Amber Hi-Fi', prev: 'linear-gradient(180deg,#2a2016,#0d0b08)' },
@@ -325,17 +328,23 @@
       $('#t-dur').textContent = fmt(d);
     }
     updateSleepUI();
+    maybeSendProgress();
     requestAnimationFrame(tick);
   }
 
   // ---------- queue ----------
   let lastQueueJSON = '';
+  let lastQueueArr = [];
   async function refreshQueue() {
-    if (!settings.showNP || !onYTM()) return;
+    // The Winamp mini player shows the playlist even when the Now Playing panel is hidden.
+    if ((!settings.showNP && !miniActive) || !onYTM()) return;
     const q = await run(window.YTM.queueScript);
     if (!Array.isArray(q)) return;
     const json = JSON.stringify(q);
     if (json === lastQueueJSON) return; lastQueueJSON = json;
+    lastQueueArr = q;
+    sendMiniState();
+    if (!settings.showNP) return;
     const box = $('#np-queue');
     const cur = q.findIndex((x) => x.current);
     const upcoming = (cur >= 0 ? q.slice(cur + 1) : q).slice(0, 25);
@@ -613,10 +622,33 @@
   // mouse back/forward buttons
   window.addEventListener('mouseup', (e) => { if (e.button === 3) shortcut('back'); if (e.button === 4) shortcut('forward'); });
 
-  api.onPlayerCommand((c) => { if (c === 'artist') openArtist(); else cmd(c); });
+  // Commands coming from the mini player. Plain strings are simple transport commands; objects
+  // carry an argument (seek, volume, balance, EQ edits) and are applied to the shared settings.
+  function handleMini(m) {
+    switch (m.cmd) {
+      case 'seek': { const t = Math.max(0, Math.min(1, m.arg || 0)) * (state.duration || 0); state.time = t; stamp = performance.now(); progSlider.set(state.duration ? t / state.duration : 0); cmd('seek', t); break; }
+      case 'volume': { const v = Math.max(0, Math.min(1, m.arg || 0)); volSlider.set(v); setVolume(v, true); break; }
+      case 'balance': { settings.balance = Math.round(Math.max(-1, Math.min(1, m.arg || 0)) * 100); save(); applyEq(); sendMiniState(); break; }
+      case 'playQueueItem': cmd('playQueueItem', Number(m.arg) || 0); break;
+      case 'eqEnable': settings.eq.enabled = !!m.arg; save(); renderEqPanel(); applyEq(); sendMiniState(); break;
+      case 'eqGain': { const b = m.arg || {}; if (b.band != null) { settings.eq.gains[b.band] = Number(b.val) || 0; settings.eq.preset = 'custom'; save(); renderEqPanel(); applyEq(); sendMiniState(); } break; }
+      case 'eqPreamp': settings.eq.boost = Math.max(100, Math.min(300, Math.round(m.arg))); save(); renderEqPanel(); applyEq(); sendMiniState(); break;
+      case 'eqPreset': { const p = m.arg; settings.eq.preset = p; settings.eq.gains = (EQ_PRESETS[p] || settings.eq.gains).slice(); save(); renderEqPanel(); applyEq(); sendMiniState(); break; }
+      case 'artist': openArtist(); break;
+      default: cmd(m.cmd, m.arg);
+    }
+  }
+  api.onPlayerCommand((c) => {
+    if (c && typeof c === 'object') return handleMini(c);
+    if (c === 'artist') openArtist(); else cmd(c);
+  });
   if (api.onShortcut) api.onShortcut(shortcut);
   if (api.onSignedIn) api.onSignedIn(afterSignIn);
-  if (api.onMiniActive) api.onMiniActive((on) => { miniActive = on; if (on) sendMiniState(); });
+  if (api.onMiniActive) api.onMiniActive((on) => {
+    miniActive = on;
+    if (on) { ensureAudioGraph(); lastQueueJSON = ''; refreshQueue(); sendMiniState(); startSpectrum(); }
+    else stopSpectrum();
+  });
   if (api.onSigninStatus) api.onSigninStatus((s) => {
     const msg = {
       opened: s.real
@@ -649,8 +681,29 @@
   }
   function sendMiniState() {
     if (!miniActive || !api.sendMiniState) return;
-    api.sendMiniState({ hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration, css: miniColors(), skin: settings.skin, artistId: state.artistId });
+    const eq = settings.eq;
+    api.sendMiniState({
+      hasTrack: state.hasTrack, playing: state.playing, title: state.title, artist: state.artist, album: state.album,
+      art: state.art, liked: state.likeStatus === 'LIKE', time: state.time, duration: state.duration,
+      css: miniColors(), skin: settings.skin, artistId: state.artistId,
+      volume: state.muted ? 0 : state.volume, balance: settings.balance || 0,
+      eq: { enabled: eq.enabled, gains: eq.gains, boost: eq.boost, preset: eq.preset },
+      queue: lastQueueArr,
+    });
   }
+  // Feed the mini player's Winamp spectrum display with live frequency data (~20 fps).
+  let specTimer = null;
+  function startSpectrum() {
+    if (specTimer || !api.sendMiniSpectrum) return;
+    specTimer = setInterval(async () => {
+      if (!miniActive) return stopSpectrum();
+      if (!onYTM() || !settings.skin || !settings.skin.startsWith('winamp')) return;
+      const arr = await run(window.YTM.visualScript);
+      if (arr) api.sendMiniSpectrum(arr);
+    }, 50);
+  }
+  function stopSpectrum() { if (specTimer) { clearInterval(specTimer); specTimer = null; } }
+
   let lastProgressSent = 0;
   function maybeSendProgress() {
     if (!settings.taskbarProgress || !api.sendProgress) return;
@@ -730,8 +783,10 @@
   function applyEq() {
     if (!onYTM()) return;
     const eq = settings.eq;
-    run(window.YTM.audioScript(eq.enabled, eq.gains, (eq.boost || 100) / 100), true);
+    run(window.YTM.audioScript(eq.enabled, eq.gains, (eq.boost || 100) / 100, (settings.balance || 0) / 100), true);
   }
+  // Ensure the Web Audio graph exists (needed for the mini player's spectrum even when the EQ is off).
+  function ensureAudioGraph() { if (onYTM()) applyEq(); }
   function renderEqPanel() {
     const eq = settings.eq;
     $('#eq-panel').classList.toggle('eq-off', !eq.enabled);

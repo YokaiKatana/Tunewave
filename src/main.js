@@ -264,6 +264,26 @@ ipcMain.on('mini-close', () => closeMini(true));
 ipcMain.on('mini-minimize', () => { if (miniWin) miniWin.minimize(); });
 ipcMain.on('mini-command', (_e, cmd) => { if (win) win.webContents.send('player-command', cmd); });
 ipcMain.on('mini-state', (_e, data) => { if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('mini-state-update', data); });
+ipcMain.on('mini-spectrum', (_e, a) => { if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('mini-spectrum-update', a); });
+// The mini window resizes itself to fit its skin. Winamp mode is fixed-width and grows/shrinks
+// vertically as the EQ and playlist panels fold out; the modern widget is freely resizable.
+ipcMain.on('mini-geometry', (_e, g) => {
+  if (!miniWin || miniWin.isDestroyed() || !g) return;
+  try {
+    if (g.mode === 'winamp') {
+      const w = Math.round(g.width || 275), h = Math.max(40, Math.round(g.height || 100));
+      miniWin.setResizable(false);
+      miniWin.setMinimumSize(w, 40);
+      miniWin.setMaximumSize(w, 2000);
+      miniWin.setSize(w, h);
+    } else {
+      miniWin.setResizable(true);
+      miniWin.setMinimumSize(240, 320);
+      miniWin.setMaximumSize(520, 640);
+      if (g.width && g.height) miniWin.setSize(Math.round(g.width), Math.round(g.height));
+    }
+  } catch {}
+});
 
 ipcMain.on('titlebar-colors', (_e, { color, symbolColor }) => {
   if (process.platform === 'win32' && win) {
