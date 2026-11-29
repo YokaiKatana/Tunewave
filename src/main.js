@@ -249,7 +249,12 @@ function openMini() {
   });
   miniWin.setAlwaysOnTop(true, 'floating');
   miniWin.loadFile(path.join(__dirname, 'renderer', 'mini.html'));
-  miniWin.on('closed', () => { miniWin = null; if (win) win.webContents.send('mini-active', false); });
+  miniWin.on('closed', () => {
+    miniWin = null;
+    // The mini replaces the main view, so whenever it closes (button, Esc, or Alt+F4) bring the
+    // main window back — otherwise the app would vanish to the tray with no obvious way back.
+    if (win) { win.webContents.send('mini-active', false); if (!isQuitting) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } }
+  });
   miniWin.webContents.on('will-navigate', (e) => e.preventDefault());
   miniWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   if (win) { win.hide(); win.webContents.send('mini-active', true); }

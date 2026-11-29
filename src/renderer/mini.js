@@ -294,6 +294,9 @@
   });
   $('#m-artist').addEventListener('click', () => { if ($('#m-artist').classList.contains('linkable')) api.miniCmd && api.miniCmd('artist'); });
 
+  // Keyboard escape hatch: Esc always returns to the full player (works in either layout).
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.miniBackToFull && api.miniBackToFull(); });
+
   // apply saved skin immediately so first paint is correct
   try { const s0 = JSON.parse(localStorage.getItem('tw-settings') || '{}'); if (s0.skin) applySkin(s0.skin); } catch {}
 

@@ -129,7 +129,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #mini-root.mode-winamp #winamp { display: block; }
 #mini-root.mode-winamp {
   width: 275px; border: none; border-radius: 0; background: var(--wa-metal-bot);
-  -webkit-app-region: no-drag; overflow: visible;
+  /* Whole window is a drag handle (like real Winamp); interactive controls opt out below.
+     This mirrors the modern widget's working pattern — a single drag root with no-drag controls,
+     rather than nesting a no-drag bar inside a drag bar inside a no-drag root. */
+  -webkit-app-region: drag; overflow: visible;
   /* --- Classic grey/green (default) --- */
   --wa-metal-top: #656d75; --wa-metal-bot: #2b3036;
   --wa-title-top: #aeb7bf; --wa-title-bot: #5a626a; --wa-title-text: #15181b;
@@ -165,13 +168,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* Title bars (drag handles) */
 .wa-titlebar {
-  position: relative; height: 15px; display: flex; align-items: center; justify-content: center;
+  position: relative; height: 16px; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, var(--wa-title-top), var(--wa-title-bot));
-  border-bottom: 1px solid var(--wa-bevel-dark); -webkit-app-region: drag; cursor: move;
+  border-bottom: 1px solid var(--wa-bevel-dark); cursor: move;
 }
 .wa-tt { font-size: 7px; letter-spacing: 2px; font-weight: 700; color: var(--wa-title-text); text-transform: uppercase; }
-.wa-wbtns { position: absolute; right: 3px; top: 1px; display: flex; gap: 2px; -webkit-app-region: no-drag; }
-.wa-wb { width: 13px; height: 11px; font-size: 10px; line-height: 10px; display: grid; place-items: center;
+.wa-wbtns { position: absolute; right: 2px; top: 1px; display: flex; gap: 3px; -webkit-app-region: no-drag; }
+.wa-wb { width: 15px; height: 13px; font-size: 11px; line-height: 11px; display: grid; place-items: center;
+  -webkit-app-region: no-drag; cursor: pointer;
   background: linear-gradient(180deg, var(--wa-metal-top), var(--wa-metal-bot));
   border: 1px solid var(--wa-bevel-dark); border-top-color: var(--wa-bevel-light); color: var(--wa-title-text); border-radius: 1px; }
 .wa-wb:active { background: linear-gradient(180deg, var(--wa-metal-bot), var(--wa-metal-top)); }
@@ -244,6 +248,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .wa-eqband span { font-size: 6px; color: var(--wa-vfd-dim); font-family: "Consolas", monospace; }
 .wa-eq-presets-menu[hidden] { display: none; }
 .wa-eq-presets-menu { position: absolute; left: 8px; right: 8px; background: var(--wa-metal-top);
+  -webkit-app-region: no-drag;
   border: 1px solid var(--wa-bevel-dark); border-radius: 2px; padding: 3px; z-index: 10;
   display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; box-shadow: 0 6px 16px rgba(0,0,0,.6); }
 .wa-eq-presets-menu button { font-size: 8px; font-weight: 600; padding: 3px 2px; color: var(--wa-title-text);
