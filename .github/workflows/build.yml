@@ -1,11 +1,8 @@
 name: Build & release
 
-# Every push to main builds the Windows app.
+# Every push to main builds the app for Windows and Linux.
 # If package.json has a version that hasn't been released yet, a GitHub Release
-# "vX.Y.Z" is created with the portable zip attached.
-# (The installer is shelved for now: Windows Smart App Control blocks unsigned
-#  installers. To bring it back, add the "nsis" target in package.json and the
-#  Setup/blockmap/latest.yml files below.)
+# "vX.Y.Z" is created with the Windows portable zip and the Linux AppImage + .deb attached.
 # To publish an update: bump "version" in package.json and push.
 
 on:
@@ -18,21 +15,15 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      new: ${{ steps.ver.outputs.new }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       - name: Read version
         id: ver
         run: |
@@ -45,34 +36,75 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
-
       - name: Build portable zip
         run: npx electron-builder --win --x64 --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload build files (on the Actions run page)
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: Tunewave-${{ steps.ver.outputs.version }}-windows
+          name: windows
           path: dist/Tunewave-Portable-*.zip
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build AppImage + deb
+        run: npx electron-builder --linux --x64 --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+
+  release:
+    needs: [meta, windows, linux]
+    if: needs.meta.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
       - name: Publish GitHub Release
-        if: steps.ver.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.ver.outputs.version }}
-          name: Tunewave ${{ steps.ver.outputs.version }}
+          tag_name: v${{ needs.meta.outputs.version }}
+          name: Tunewave ${{ needs.meta.outputs.version }}
           generate_release_notes: true
           body: |
-            ## Download for Windows
-            **`Tunewave-Portable-${{ steps.ver.outputs.version }}-Windows.zip`**: unzip it and run `Tunewave.exe`. No install needed.
+            ## Download
+
+            **Windows** — `Tunewave-Portable-${{ needs.meta.outputs.version }}-Windows.zip`: unzip and run `Tunewave.exe`. No install needed. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+
+            **Linux** — two options:
+            - `Tunewave-${{ needs.meta.outputs.version }}-Linux-x86_64.AppImage`: `chmod +x` it and run. Works on most distros, no install.
+            - `Tunewave-${{ needs.meta.outputs.version }}-Linux-amd64.deb`: for Debian/Ubuntu — `sudo apt install ./Tunewave-*.deb`.
 
             Tunewave tells you when a new version is out (Update button at the top right).
 
-            Windows may show "Windows protected your PC" because the app isn't code-signed. Click **More info → Run anyway**.
-
             ---
             [Code signing policy](https://github.com/YokaiKatana/Tunewave/blob/main/CODE_SIGNING_POLICY.md) · [Privacy](https://github.com/YokaiKatana/Tunewave/blob/main/PRIVACY.md)
-          files: dist/Tunewave-Portable-*.zip
+          files: |
+            artifacts/windows/*.zip
+            artifacts/linux/*.AppImage
+            artifacts/linux/*.deb
