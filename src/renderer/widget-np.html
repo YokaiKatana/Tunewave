@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>Tunewave — Now Playing</title>
+  <link rel="stylesheet" href="widget.css" />
+</head>
+<body data-widget="np" class="no-track">
+  <div class="w-frame np-frame">
+    <button class="w-close" title="Close widget">×</button>
+    <div class="np-art"><img id="np-art" alt="" /><div class="np-art-ph" data-icon="note"></div></div>
+    <div class="np-main">
+      <div class="np-title" id="np-title">Nothing playing</div>
+      <div class="np-artist" id="np-artist"></div>
+      <div class="np-seek"><div class="np-seek-fill"></div></div>
+      <div class="np-times"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div>
+      <div class="np-controls">
+        <button class="np-btn" data-cmd="prev" data-icon="prev" title="Previous"></button>
+        <button class="np-btn np-play" id="np-play" data-cmd="playPause" data-icon="play" title="Play/Pause"></button>
+        <button class="np-btn" data-cmd="next" data-icon="next" title="Next"></button>
+        <button class="np-btn np-like" id="np-like" data-cmd="like" data-icon="heartOutline" title="Like"></button>
+      </div>
+    </div>
+  </div>
+  <script src="themes.js"></script>
+  <script src="icons.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

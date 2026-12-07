@@ -193,6 +193,9 @@ function updateTrayMenu() {
       { label: 'Previous', click: () => sendPlayer('prev') },
       { label: 'Next', click: () => sendPlayer('next') },
       { type: 'separator' },
+      { label: 'Now Playing widget', type: 'checkbox', checked: !!(widgets.np && !widgets.np.isDestroyed()), click: () => toggleWidget('np') },
+      { label: 'Playlist widget', type: 'checkbox', checked: !!(widgets.pl && !widgets.pl.isDestroyed()), click: () => toggleWidget('pl') },
+      { type: 'separator' },
       { label: visible ? 'Hide Tunewave' : 'Show Tunewave', click: () => toggleWindow() },
       { label: 'Quit Tunewave', click: () => { isQuitting = true; app.quit(); } },
     ]));
@@ -253,22 +256,79 @@ function openMini() {
     miniWin = null;
     // The mini replaces the main view, so whenever it closes (button, Esc, or Alt+F4) bring the
     // main window back — otherwise the app would vanish to the tray with no obvious way back.
-    if (win) { win.webContents.send('mini-active', false); if (!isQuitting) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } }
+    if (win && !isQuitting) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); }
+    onSurfacesChanged();
   });
   miniWin.webContents.on('will-navigate', (e) => e.preventDefault());
   miniWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  if (win) { win.hide(); win.webContents.send('mini-active', true); }
+  if (win) win.hide();
+  onSurfacesChanged();
 }
 function closeMini(restore) {
   if (miniWin && !miniWin.isDestroyed()) miniWin.destroy();
   miniWin = null;
-  if (win) { win.webContents.send('mini-active', false); if (restore) { win.show(); win.focus(); } }
+  if (win && restore) { win.show(); win.focus(); }
+  onSurfacesChanged();
 }
+
+// ---- Desktop widgets: Now Playing + Playlist (frameless, always-on-top, coexist with the app) ----
+const widgets = { np: null, pl: null };
+const WIDGET_DEF = {
+  np: { width: 344, height: 128, minWidth: 264, minHeight: 104, title: 'Tunewave — Now Playing', file: 'widget-np.html' },
+  pl: { width: 320, height: 440, minWidth: 236, minHeight: 200, title: 'Tunewave — Playlist', file: 'widget-pl.html' },
+};
+const widgetsFile = () => path.join(app.getPath('userData'), 'widgets.json');
+function widgetBoundsAll() { try { return JSON.parse(fs.readFileSync(widgetsFile(), 'utf8')); } catch { return {}; } }
+function saveWidgetBounds(which) {
+  const w = widgets[which]; if (!w || w.isDestroyed()) return;
+  const all = widgetBoundsAll(); all[which] = w.getBounds();
+  try { fs.writeFileSync(widgetsFile(), JSON.stringify(all)); } catch {}
+}
+function surfaceWindows() { return [miniWin, widgets.np, widgets.pl].filter((w) => w && !w.isDestroyed()); }
+function anySurface() { return surfaceWindows().length > 0; }
+function onSurfacesChanged() {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('mini-active', anySurface());
+    win.webContents.send('widgets-open', { np: !!(widgets.np && !widgets.np.isDestroyed()), pl: !!(widgets.pl && !widgets.pl.isDestroyed()) });
+  }
+  updateTrayMenu();
+}
+function openWidget(which) {
+  if (widgets[which] && !widgets[which].isDestroyed()) { widgets[which].show(); widgets[which].focus(); return; }
+  const d = WIDGET_DEF[which];
+  const saved = widgetBoundsAll()[which] || {};
+  const base = win ? win.getNormalBounds() : { x: 300, y: 200, width: 1200, height: 800 };
+  const w = new BrowserWindow({
+    width: saved.width || d.width, height: saved.height || d.height,
+    x: saved.x != null ? saved.x : base.x + 70 + (which === 'pl' ? 400 : 0),
+    y: saved.y != null ? saved.y : base.y + 110,
+    minWidth: d.minWidth, minHeight: d.minHeight,
+    frame: false, transparent: true, resizable: true, maximizable: false, fullscreenable: false,
+    alwaysOnTop: true, skipTaskbar: true, backgroundColor: '#00000000',
+    title: d.title, icon: path.join(__dirname, 'assets', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  w.setAlwaysOnTop(true, 'floating');
+  w.loadFile(path.join(__dirname, 'renderer', d.file));
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  const persist = () => saveWidgetBounds(which);
+  w.on('moved', persist); w.on('resize', persist);
+  // Nudge the shell to resend state once the widget has loaded, so it populates immediately.
+  w.webContents.on('did-finish-load', () => onSurfacesChanged());
+  w.on('closed', () => { widgets[which] = null; onSurfacesChanged(); });
+  widgets[which] = w;
+  onSurfacesChanged();
+}
+function closeWidget(which) { if (widgets[which] && !widgets[which].isDestroyed()) widgets[which].destroy(); widgets[which] = null; onSurfacesChanged(); }
+function toggleWidget(which) { (widgets[which] && !widgets[which].isDestroyed()) ? closeWidget(which) : openWidget(which); }
+ipcMain.on('widget-toggle', (_e, which) => { if (which === 'np' || which === 'pl') toggleWidget(which); });
+ipcMain.on('widget-close', (e) => { for (const k of ['np', 'pl']) { const w = widgets[k]; if (w && !w.isDestroyed() && w.webContents.id === e.sender.id) closeWidget(k); } });
 ipcMain.on('mini-open', () => openMini());
 ipcMain.on('mini-close', () => closeMini(true));
 ipcMain.on('mini-minimize', () => { if (miniWin) miniWin.minimize(); });
 ipcMain.on('mini-command', (_e, cmd) => { if (win) win.webContents.send('player-command', cmd); });
-ipcMain.on('mini-state', (_e, data) => { if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('mini-state-update', data); });
+ipcMain.on('mini-state', (_e, data) => { for (const w of surfaceWindows()) w.webContents.send('mini-state-update', data); });
 ipcMain.on('mini-spectrum', (_e, a) => { if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('mini-spectrum-update', a); });
 // The mini window resizes itself to fit its skin. Winamp mode is fixed-width and grows/shrinks
 // vertically as the EQ and playlist panels fold out; the modern widget is freely resizable.

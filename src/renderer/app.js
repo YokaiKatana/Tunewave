@@ -538,6 +538,8 @@
       case 'eq-close': closeEq(); break;
       case 'btn-sleep': $('#sleep-menu').hidden ? openSleepMenu() : closeSleepMenu(); break;
       case 'btn-mini': enterMini(); break;
+      case 'btn-widget-np': if (api.toggleWidget) api.toggleWidget('np'); break;
+      case 'btn-widget-pl': if (api.toggleWidget) api.toggleWidget('pl'); break;
       case 'pl-art-wrap': case 'btn-fullplayer': case 'btn-open-queue':
         lastPlayerToggle = Date.now(); userWantsPlayer = !state.playerPageOpen; cmd('togglePlayerPage'); break;
       case 'btn-np': case 'btn-np-close': settings.showNP = t.id === 'btn-np' ? !settings.showNP : false; save(); applyLayout(); lastQueueJSON = ''; refreshQueue(); break;
@@ -648,6 +650,11 @@
     miniActive = on;
     if (on) { ensureAudioGraph(); lastQueueJSON = ''; refreshQueue(); sendMiniState(); startSpectrum(); }
     else stopSpectrum();
+  });
+  if (api.onWidgetsOpen) api.onWidgetsOpen((s) => {
+    const np = document.getElementById('btn-widget-np'), pl = document.getElementById('btn-widget-pl');
+    if (np) np.classList.toggle('on', !!(s && s.np));
+    if (pl) pl.classList.toggle('on', !!(s && s.pl));
   });
   if (api.onSigninStatus) api.onSigninStatus((s) => {
     const msg = {
